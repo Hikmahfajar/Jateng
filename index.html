@@ -1,0 +1,289 @@
+```html
+<!doctype html>
+<html lang="en">
+
+<head>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Hasil Survey Tutupan Lahan Jateng</title>
+
+<link rel="stylesheet" href="css/leaflet.css">
+
+<style>
+
+html,body,#map{
+height:100%;
+margin:0;
+}
+
+/* =====================
+JUDUL PETA
+===================== */
+
+.map-title{
+position:absolute;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+background:white;
+padding:8px 15px;
+border-radius:6px;
+font-weight:bold;
+z-index:1000;
+box-shadow:0 2px 6px rgba(0,0,0,0.3);
+font-size:16px;
+}
+
+/* =====================
+LEGENDA
+===================== */
+
+.legend{
+background:white;
+padding:10px;
+line-height:18px;
+border-radius:6px;
+box-shadow:0 2px 6px rgba(0,0,0,0.3);
+font-size:12px;
+max-height:300px;
+overflow:auto;
+}
+
+.legend i{
+width:12px;
+height:12px;
+float:left;
+margin-right:8px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="map-title">
+Hasil Survey Tutupan Lahan Jateng
+</div>
+
+<div id="map"></div>
+
+<script src="js/leaflet.js"></script>
+
+<script src="data/3Kab_Jateng_1.js"></script>
+<script src="data/Batas_Kerja_Jateng_2km_2.js"></script>
+<script src="data/GT_3.js"></script>
+
+<script>
+
+/* =========================
+MAP
+========================= */
+
+var map = L.map('map',{
+zoomControl:true
+}).fitBounds([[-8.28,107.81],[-6.60,110.47]]);
+
+
+/* =========================
+BASEMAP
+========================= */
+
+var osm = L.tileLayer(
+'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+{maxZoom:19}
+);
+
+var satelit = L.tileLayer(
+'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+{maxZoom:19}
+);
+
+satelit.addTo(map);
+
+
+/* =========================
+WARNA KELAS LC
+========================= */
+
+function warnaLC(k){
+
+switch(k){
+
+case 'Cengkeh agroforestri': return '#6c81d0';
+case 'Danau/waduk': return '#e14de4';
+case 'Durian agroforestri': return '#2d2add';
+case 'Hutan lahan kering primer': return '#78d5c4';
+case 'Hutan lahan kering sekunder': return '#c5e02c';
+case 'Hutan mangrove primer': return '#e09d16';
+case 'Hutan mangrove sekunder': return '#f05058';
+case 'Hutan pantai': return '#e61d88';
+case 'Hutan Tanaman Damar': return '#84dc76';
+case 'Hutan tanaman jati': return '#be2cef';
+case 'Hutan tanaman pinus': return '#51d8df';
+case 'Kakao agroforestri': return '#709aca';
+case 'Karet monokultur': return '#31d942';
+case 'Kebun campuran': return '#38a9d9';
+case 'Kelapa monokultur': return '#c9b927';
+case 'Kopi agroforestri': return '#6a42df';
+case 'Lahan terbuka': return '#4dd69d';
+case 'Padang rumput': return '#d14b2d';
+case 'Permukiman': return '#ee15bb';
+case 'Pertanian lahan kering lainnya': return '#c0e388';
+case 'Sawah padi': return '#df9760';
+case 'Sungai/badan air/irigasi': return '#71e096';
+case 'Tambak': return '#d13a67';
+case 'Teh': return '#9b5bd6';
+
+default: return '#999';
+
+}
+
+}
+
+
+/* =========================
+TITIK SURVEY
+========================= */
+
+var GT = L.geoJson(json_GT_3,{
+
+pointToLayer:function(feature,latlng){
+
+return L.circleMarker(latlng,{
+radius:5,
+color:'#000',
+weight:1,
+fillColor:warnaLC(feature.properties.LC),
+fillOpacity:1
+})
+
+},
+
+onEachFeature:function(feature,layer){
+
+layer.bindPopup("<b>Tutupan Lahan:</b><br>"+feature.properties.LC)
+
+}
+
+});
+
+
+/* =========================
+BATAS KABUPATEN
+========================= */
+
+var kab = L.geoJson(json_3Kab_Jateng_1,{
+style:function(){
+return{
+color:"#4daf4a",
+weight:3,
+fillOpacity:0
+}
+}
+}).addTo(map);
+
+
+/* =========================
+BATAS KERJA
+========================= */
+
+var batas = L.geoJson(json_Batas_Kerja_Jateng_2km_2,{
+style:function(){
+return{
+color:"#e41a1c",
+weight:3,
+fillOpacity:0
+}
+}
+}).addTo(map);
+
+
+/* =========================
+LAYER CONTROL
+========================= */
+
+var baseMaps = {
+"OpenStreetMap": osm,
+"Citra Satelit": satelit
+};
+
+var overlayMaps = {
+"Titik Survey Tutupan Lahan": GT,
+"Batas Kerja": batas,
+"Batas Kabupaten": kab
+};
+
+L.control.layers(baseMaps,overlayMaps,{
+collapsed:false
+}).addTo(map);
+
+
+/* =========================
+LEGENDA 24 KELAS
+========================= */
+
+var legend = L.control({position:'bottomright'});
+
+legend.onAdd=function(){
+
+var div = L.DomUtil.create('div','legend');
+
+var kelas = [
+
+'Cengkeh agroforestri',
+'Danau/waduk',
+'Durian agroforestri',
+'Hutan lahan kering primer',
+'Hutan lahan kering sekunder',
+'Hutan mangrove primer',
+'Hutan mangrove sekunder',
+'Hutan pantai',
+'Hutan Tanaman Damar',
+'Hutan tanaman jati',
+'Hutan tanaman pinus',
+'Kakao agroforestri',
+'Karet monokultur',
+'Kebun campuran',
+'Kelapa monokultur',
+'Kopi agroforestri',
+'Lahan terbuka',
+'Padang rumput',
+'Permukiman',
+'Pertanian lahan kering lainnya',
+'Sawah padi',
+'Sungai/badan air/irigasi',
+'Tambak',
+'Teh'
+
+];
+
+div.innerHTML += "<b>Tutupan Lahan</b><br>";
+
+kelas.forEach(function(k){
+
+div.innerHTML +=
+'<i style="background:'+warnaLC(k)+'"></i>'+k+'<br>';
+
+});
+
+return div;
+
+};
+
+legend.addTo(map);
+
+
+/* =========================
+AKTIFKAN TITIK
+========================= */
+
+GT.addTo(map);
+
+</script>
+
+</body>
+</html>
+```
